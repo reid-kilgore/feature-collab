@@ -593,6 +593,11 @@ async function handleConnection(socket: net.Socket, deps: ConnectionDeps): Promi
     }
   });
 
+  // A client may close before its reply is written (a `tg pending` that was killed, a probe with a short
+  // timeout). The write then fails with EPIPE as an 'error' event; with no listener Node ends the whole
+  // daemon. The 'close' event that follows does the cleanup, so the error itself needs no action.
+  socket.on("error", () => {});
+
   // Callbacks to run when the client goes away, so a `recv --wait` blocked on the inbox stops
   // waiting for a reader that no longer exists (see the recv case below).
   const closeHooks = new Set<() => void>();
